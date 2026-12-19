@@ -4,6 +4,12 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, deadline 2026-12-30 07:00 AE
 
 **OrbitReceipt** lets anyone pay for compute (AI training runs, evaluations, research jobs, agent tasks) and only release payment when **independent verifiers** confirm the result. The requester locks tokens in a Soroban escrow; the worker commits a **TRAIN** receipt; independent verifiers issue **VERIFY** receipts; once the approval quorum is reached the escrow settles automatically and a composite **Settlement** receipt binds the whole chain with a SHA-256 commitment. Every receipt can be re-checked on-chain by anyone, with no wallet required.
 
+## Links
+
+- **Source code**: https://github.com/SCDO-MEL/orbit-receipt
+- **Live web demo (GitHub Pages)**: https://scdo-mel.github.io/orbit-receipt/
+- **Demo video**: [docs/demo.mp4](https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4)
+
 ## Live on Stellar Testnet
 
 | Item | Value |

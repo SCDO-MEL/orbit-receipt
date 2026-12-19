@@ -11,9 +11,10 @@ Verifiable compute bounty escrow on Stellar: pay workers only after independent 
 ## Category / Tags
 Stellar · Soroban · Smart Contracts · AI Agents · Verifiable Compute · Escrow · Developer Tooling · Payments
 
-## Links (to fill in after approval)
-- Source code: <public GitHub repo under SCDO-MEL — pending owner approval>
-- Live demo: <optional hosted preview — pending owner approval>
+## Links
+- Source code: https://github.com/SCDO-MEL/orbit-receipt
+- Live demo: https://scdo-mel.github.io/orbit-receipt/
+- Demo video: https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4
 - Contract: https://stellar.expert/explorer/testnet/contract/CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET
 
 ## Problem
