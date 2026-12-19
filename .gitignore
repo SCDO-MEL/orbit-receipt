@@ -6,3 +6,6 @@ Cargo.lock
 *.key
 test_snapshots/
 contracts/*/test_snapshots/
+web/node_modules/
+web/dist/
+node_modules/
