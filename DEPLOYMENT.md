@@ -1,15 +1,16 @@
-# OrbitReceipt — Stellar Testnet Deployment & On-Chain Proof
+# OrbitReceipt v2 — Stellar Testnet Deployment & On-Chain Proof
 
-Deployed on **2026-12-19 (AEDT)** for **Stellar Hacks: Full Orbit**.
+Deployed on **2026-12-29 (AEDT)** for **Stellar Hacks: Full Orbit** (extended deadline: **2027-01-02 04:00 AEDT**).
 
 ## Contract & Asset Identifiers (Stellar Testnet)
 - **Network**: Stellar Testnet (`Test SDF Network ; September 2015`)
-- **OrbitReceipt Contract ID**: `CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET`
-  - Stellar Expert: https://stellar.expert/explorer/testnet/contract/CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET
-  - Stellar Lab: https://lab.stellar.org/r/testnet/contract/CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET
+- **OrbitReceipt v2 Contract ID**: `CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP`
+  - Stellar Expert: https://stellar.expert/explorer/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP
+  - Stellar Lab: https://lab.stellar.org/r/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP
 - **Native XLM SAC Address**: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
-- **WASM Artifact**: `target/wasm32v1-none/release/orbit_receipt.wasm` (26,636 bytes)
-- **WASM SHA-256**: `f04555701ba18c3931cd164819ed3d80d5e2c67599efb62b7aaca29721a508a5`
+- **WASM Artifact**: `target/wasm32v1-none/release/orbit_receipt.wasm` (33,116 bytes optimized, 18 exported functions)
+- **WASM SHA-256**: `7ed1636dccf683d2275b28f144e5c6096a3daf8af165832e9361d0d3b18804c0`
+- *Previous v1 Testnet Contract (archived)*: `CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET`
 
 ## Public Testnet Demo Accounts (No Private Keys Stored Here)
 | Role | Public Address |
@@ -20,32 +21,22 @@ Deployed on **2026-12-19 (AEDT)** for **Stellar Hacks: Full Orbit**.
 | Independent Verifier #1 (`VERIFY`) | `GDNHAWSXXTQ4PSMTUQRFUXC6AHYVLTNKWSNNDEYLXCQVOYAFKNTRIQL3` |
 | Independent Verifier #2 (`VERIFY`) | `GDDJLN5QRRPTXV2UN3UNCCTJHSJXWDPCS5XMQE6WQ3BOO6ST6IKFU7HT` |
 
-## Real End-to-End Testnet Transactions
-| Step | Action | Transaction Hash | Explorer Link |
+## Real End-to-End Testnet Transactions (v2)
+| Scenario / Step | Action | Transaction Hash | Explorer Link |
 |---|---|---|---|
-| 0a | Upload WASM | `ba71f1acda5f366a09ae42f313da2e7d44af2c9af8a63f227dbb17c5449827d0` | https://stellar.expert/explorer/testnet/tx/ba71f1acda5f366a09ae42f313da2e7d44af2c9af8a63f227dbb17c5449827d0 |
-| 0b | Deploy Contract | `1880ebc44b5646b3537bc4aeca5fa1a994bb5b4d3480ef9eb06d950dba247c90` | https://stellar.expert/explorer/testnet/tx/1880ebc44b5646b3537bc4aeca5fa1a994bb5b4d3480ef9eb06d950dba247c90 |
-| 1 | `create_bounty` (50 XLM escrow, 2-of-2 quorum, 10% verifier fee) | `10954300663729f0e8dcc11fb1be11ddf6925f7fe32425b11b612e0171bdbb43` | https://stellar.expert/explorer/testnet/tx/10954300663729f0e8dcc11fb1be11ddf6925f7fe32425b11b612e0171bdbb43 |
-| 2 | `submit_result` (Worker `TRAIN` commitment -> Receipt #1) | `734350703b3f5d6640697fe1e1daf23a299682b686eec9a5dffe657f0ac07f16` | https://stellar.expert/explorer/testnet/tx/734350703b3f5d6640697fe1e1daf23a299682b686eec9a5dffe657f0ac07f16 |
-| 3 | `verify` #1 (Verifier 1 approves -> Receipt #2) | `52b9032d896652c4f63ed4d7b28436ee081fa3f310b52335c690f27a67025323` | https://stellar.expert/explorer/testnet/tx/52b9032d896652c4f63ed4d7b28436ee081fa3f310b52335c690f27a67025323 |
-| 4 | `verify` #2 (Verifier 2 approves -> Receipt #3 + Settlement Receipt #4: 45 XLM worker, 2.5 XLM each verifier) | `9ca64a90ae3e2cc8695c8b6c84b384fcb572bb02a17c592bddc757a5fd71dbd7` | https://stellar.expert/explorer/testnet/tx/9ca64a90ae3e2cc8695c8b6c84b384fcb572bb02a17c592bddc757a5fd71dbd7 |
+| Deploy 0a | Upload v2 WASM | `1ab4a8ae2be040748fcc542cdbba373b774460771f2f8a18a23618fb8df9f942` | https://stellar.expert/explorer/testnet/tx/1ab4a8ae2be040748fcc542cdbba373b774460771f2f8a18a23618fb8df9f942 |
+| Deploy 0b | Deploy v2 Contract | `dc59a808519aeb5c774188342b976f58e6df00d5aa1d1aaad068126afe95f974` | https://stellar.expert/explorer/testnet/tx/dc59a808519aeb5c774188342b976f58e6df00d5aa1d1aaad068126afe95f974 |
+| Bounty #1 · 1 | `create_bounty` (50 XLM, 2-of-2, 10% fee) | `ab0457bbbca996f2f7903692c3a3fe44ae0820964b2492541c8424db5d45f804` | https://stellar.expert/explorer/testnet/tx/ab0457bbbca996f2f7903692c3a3fe44ae0820964b2492541c8424db5d45f804 |
+| Bounty #1 · 2 | `submit_result` (TRAIN → Receipt #1) | `95b1092914c5172ee61e5368bb9d22910e8f29e4c488a5ee345c5f8eb86eb20f` | https://stellar.expert/explorer/testnet/tx/95b1092914c5172ee61e5368bb9d22910e8f29e4c488a5ee345c5f8eb86eb20f |
+| Bounty #1 · 3 | `verify` #1 Approve (VERIFY → Receipt #2) | `070d7d2a90a23d2f8519dbb09b69cccab2679a874ec1ca109933da1ccfaab357` | https://stellar.expert/explorer/testnet/tx/070d7d2a90a23d2f8519dbb09b69cccab2679a874ec1ca109933da1ccfaab357 |
+| Bounty #1 · 4 | `verify` #2 Approve → **Settled** (45 XLM worker + 2.5 XLM × 2 verifiers + Settlement Receipt #4) | `8538ae86dd6e5bca9f1a8b8a14bca51cdc42f1488f80dfb46b1d92aea1945576` | https://stellar.expert/explorer/testnet/tx/8538ae86dd6e5bca9f1a8b8a14bca51cdc42f1488f80dfb46b1d92aea1945576 |
+| Bounty #2 · 1 | `create_bounty` (10 XLM, 2-of-2, adversarial reject path) | `ea0a3843b156ea70d8e89ca9ad969c445521db31e9a26f280cd2be4d9ffe5ab2` | https://stellar.expert/explorer/testnet/tx/ea0a3843b156ea70d8e89ca9ad969c445521db31e9a26f280cd2be4d9ffe5ab2 |
+| Bounty #2 · 2 | `submit_result` (corrupted output → Receipt #5) | `626d52dcfb553f8ff8f8337572ec6f534dd66c63f8bbbba3cb9f6827c6890cf7` | https://stellar.expert/explorer/testnet/tx/626d52dcfb553f8ff8f8337572ec6f534dd66c63f8bbbba3cb9f6827c6890cf7 |
+| Bounty #2 · 3 | `verify` Reject (Receipt #6 → `SubmissionRejected` → Bounty reopens to `Open`) | `74d3b5894e693215d0cd750938c5476d67d5bbf8a8071ec57bb4910857bba292` | https://stellar.expert/explorer/testnet/tx/74d3b5894e693215d0cd750938c5476d67d5bbf8a8071ec57bb4910857bba292 |
+| Bounty #3 · 1 | `create_bounty` (15 XLM, cancel safety path) | `267a24a6f220dc526e838be5997dce3a36ca9a66d793196d910bff0594b0f4a2` | https://stellar.expert/explorer/testnet/tx/267a24a6f220dc526e838be5997dce3a36ca9a66d793196d910bff0594b0f4a2 |
+| Bounty #3 · 2 | `cancel_bounty` → **Cancelled** (15 XLM returned + Refund Receipt #7) | `e8efd8c01be721b7ee468abbdfea1b72f276d5db9aa4fc49b6819df6ccc1aa36` | https://stellar.expert/explorer/testnet/tx/e8efd8c01be721b7ee468abbdfea1b72f276d5db9aa4fc49b6819df6ccc1aa36 |
 
-## On-Chain Receipt Integrity Verification (`verify_receipt_integrity`)
-All 4 receipts on Bounty #1 verified `true` on-chain:
-- **Receipt #1 (`Train`)**: `true` — digest `4a1d11397dc0c29264bcebb5f3b240c86bec2a519967294a6cd6dfd3c9b1c337`
-- **Receipt #2 (`Verify`, Verifier #1)**: `true` — digest `772126d1ff29c532ed39e1b9bba9b98e627203bfd0c594e61736c08cb69f0a19`
-- **Receipt #3 (`Verify`, Verifier #2)**: `true` — digest `27171db57156a9e5d281989e54e88fe4fb30c8817062f3532b6d3b2d39c4e460`
-- **Receipt #4 (`Settlement`, composite)**: `true` — digest `2471fa2d2bd468433d87f448e9426083b86586b11e6c896e6c8672f2a575bb03`
-
-## Judge Verification Commands (Read-Only, No Keys Needed Beyond Any Testnet Source)
-```bash
-stellar contract invoke \
-  --id CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET \
-  --network testnet --send=no --source <any-testnet-account> \
-  -- get_bounty --bounty_id 1
-
-stellar contract invoke \
-  --id CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET \
-  --network testnet --send=no --source <any-testnet-account> \
-  -- verify_receipt_integrity --receipt_id 4
-```
+## Verifiable Off-Chain Preimages (For In-Browser SHA-256 Cross-Checker)
+- Bounty #1 `task_spec_hash`: `orbit-v2-task:fine-tune-qwen3-eval-v1`
+- Bounty #1 `output_hash`: `orbit-v2-output:weights-epoch3-sha256`
+- Bounty #1 `metrics_hash`: `{"val_loss":1.18,"accuracy":0.942}`

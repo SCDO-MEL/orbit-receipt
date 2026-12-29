@@ -70,3 +70,27 @@ footer { margin-top: 32px; color: var(--muted); font-size: 0.82rem; text-align: 
 table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
+
+/* v2 enhancements */
+:root { --refund: #fb923c; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.warn { background: var(--warn); }
+.pill.Cancelled { background: rgba(251, 146, 60, 0.16); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.4); }
+.receipt.k3 { border-left: 3px solid var(--refund); }
+.kind.k3 { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
+.fsm { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 12px 0; }
+.fsm-node { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; position: relative; transition: border-color 0.2s, box-shadow 0.2s; }
+.fsm-node.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(91, 140, 255, 0.15); }
+.fsm-node.done { border-color: rgba(34, 197, 94, 0.5); }
+.fsm-node.terminal-refund { border-color: rgba(251, 146, 60, 0.65); box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.45); }
+.fsm-step { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.fsm-title { font-weight: 700; font-size: 0.96rem; margin: 4px 0; }
+.fsm-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.cli-box { background: #060a14; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; color: #cbd5f5; }
+.banner-warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; color: #fde68a; font-size: 0.88rem; }
+.match-ok { color: var(--ok); font-weight: 600; }
+.match-none { color: var(--muted); }
+.chain-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 600; }
+.chain-badge.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45); color: #86efac; }
+.chain-badge.bad { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }

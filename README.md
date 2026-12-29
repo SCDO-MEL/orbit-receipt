@@ -1,136 +1,98 @@
-# OrbitReceipt — Verifiable Compute Bounty Escrow with Independent TRAIN / VERIFY Receipts on Stellar
+# OrbitReceipt — Verifiable Compute Bounty Escrow, Receipts & Reputation on Stellar Soroban
 
-Built for **Stellar Hacks: Full Orbit** (DoraHacks, deadline 2026-12-30 07:00 AEDT).
+Built for **Stellar Hacks: Full Orbit** (DoraHacks, extended deadline **2027-01-02 04:00 AEDT** / 2027-01-01 17:00 UTC).
 
-**OrbitReceipt** lets anyone pay for compute (AI training runs, evaluations, research jobs, agent tasks) and only release payment when **independent verifiers** confirm the result. The requester locks tokens in a Soroban escrow; the worker commits a **TRAIN** receipt; independent verifiers issue **VERIFY** receipts; once the approval quorum is reached the escrow settles automatically and a composite **Settlement** receipt binds the whole chain with a SHA-256 commitment. Every receipt can be re-checked on-chain by anyone, with no wallet required.
+**OrbitReceipt** lets AI agents, compute marketplaces, and researchers pay for off-chain compute (model training, benchmark evaluations, reproducible research) and only release payment when **independent verifiers** confirm the result. The requester locks native XLM or any SEP-41 / SAC asset in Soroban escrow; the worker commits a **TRAIN** receipt; independent verifiers issue **VERIFY** receipts; once approval quorum is reached, escrow settles atomically and emits a composite **Settlement** receipt bound by SHA-256. If a bounty is cancelled before submission or expires unsettled, 100% of escrowed funds return to the requester with an immutable **Refund** receipt. Every participant builds an auditable on-chain **Worker / Verifier Reputation Profile**.
 
 ## Links
 
 - **Source code**: https://github.com/SCDO-MEL/orbit-receipt
 - **Live web demo (GitHub Pages)**: https://scdo-mel.github.io/orbit-receipt/
-- **Demo video**: [docs/demo.mp4](https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4)
+- **Demo video (100% real live recording)**: [docs/demo.mp4](https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4)
+- **Live v2 Testnet Contract**: [`CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP`](https://stellar.expert/explorer/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP) · [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP)
 
-## Live on Stellar Testnet
+## v2 Features (Live on Stellar Testnet)
+
+| Feature | What It Does |
+|---|---|
+| **Immutable `Refund` Receipts** | Both `refund_expired` and `cancel_bounty` emit a tamper-evident `ReceiptKind::Refund` receipt (linked to the latest TRAIN receipt when a submission existed). |
+| **Pre-Submission `cancel_bounty`** | Requesters can immediately reclaim escrowed XLM before any worker submits; strictly blocked (`CannotCancelAfterSubmission`) once work is submitted so workers cannot be rugged. |
+| **On-Chain Reputation Profiles** | `get_verifier_profile` (votes, approvals, rejections, settled agreements, XLM earned) & `get_worker_profile` (submissions, settled, rejected, XLM earned) for AI agents and marketplaces. |
+| **Whole-Chain Audit & Pagination** | Single-call `verify_bounty_receipt_chain(bounty_id)` and `list_bounties(start_id, limit)` + contract `instance().extend_ttl` + checked arithmetic everywhere. |
+| **16/16 Contract Tests + 0 Clippy Warnings** | Full coverage of 2-of-3, 2-of-2, 1-of-1 zero-fee, rounding dust, rejection reopen, reject→timeout refund, cancel anti-rug, deadline boundaries, multi-bounty isolation & reputation accumulation. |
+| **Live Web App (No Wallet Required to Audit)** | Live Testnet RPC ledger/latency indicator, interactive **Protocol State Machine**, one-click **Verify Full Receipt Chain**, **In-Browser SHA-256 Cross-Checker**, **Reputation Leaderboard**, and **Copy-Ready `stellar` CLI** commands alongside Freighter wallet signing. |
+
+## How to Run (Judges)
+
+### 1. Run Contract Unit Tests & Clippy (16 tests, < 1s)
+```bash
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+### 2. Run the Web Demo Locally (Connects Live to v2 Testnet Contract)
+```bash
+cd web && npm ci && npm run dev
+```
+Or run the live Stellar Testnet RPC smoke test directly (verifies all 3 live bounties, 7 receipts, chain integrity & reputation profiles):
+```bash
+cd web && npm run smoke
+```
+
+### 3. Inspect or Run Fresh Transactions via CLI
+```bash
+./scripts/demo_testnet.sh inspect
+# Or run fresh dual-scenario transactions:
+./scripts/demo_testnet.sh fund
+./scripts/demo_testnet.sh all
+```
+
+## Live v2 Testnet Proof (3 Scenarios · 11 Confirmed Transactions)
 
 | Item | Value |
 |---|---|
-| OrbitReceipt contract | `CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET` — [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET) · [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET) |
+| OrbitReceipt v2 contract | `CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP` — [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP) · [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP) |
 | Native XLM SAC | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
-| WASM upload | [`ba71f1ac…27d0`](https://stellar.expert/explorer/testnet/tx/ba71f1acda5f366a09ae42f313da2e7d44af2c9af8a63f227dbb17c5449827d0) |
-| Contract deploy | [`1880ebc4…7c90`](https://stellar.expert/explorer/testnet/tx/1880ebc44b5646b3537bc4aeca5fa1a994bb5b4d3480ef9eb06d950dba247c90) |
-| `create_bounty` (50 XLM escrow, 2-of-2, 10% verifier fee) | [`10954300…bb43`](https://stellar.expert/explorer/testnet/tx/10954300663729f0e8dcc11fb1be11ddf6925f7fe32425b11b612e0171bdbb43) |
-| `submit_result` (TRAIN → receipt #1) | [`73435070…7f16`](https://stellar.expert/explorer/testnet/tx/734350703b3f5d6640697fe1e1daf23a299682b686eec9a5dffe657f0ac07f16) |
-| `verify` #1 (VERIFY → receipt #2) | [`52b9032d…5323`](https://stellar.expert/explorer/testnet/tx/52b9032d896652c4f63ed4d7b28436ee081fa3f310b52335c690f27a67025323) |
-| `verify` #2 (VERIFY → receipt #3 + Settlement receipt #4; 45 XLM to worker, 2.5 XLM per verifier) | [`9ca64a90…bd7`](https://stellar.expert/explorer/testnet/tx/9ca64a90ae3e2cc8695c8b6c84b384fcb572bb02a17c592bddc757a5fd71dbd7) |
+| v2 WASM upload & deploy | [`1ab4a8ae…f942`](https://stellar.expert/explorer/testnet/tx/1ab4a8ae2be040748fcc542cdbba373b774460771f2f8a18a23618fb8df9f942) · [`dc59a808…f974`](https://stellar.expert/explorer/testnet/tx/dc59a808519aeb5c774188342b976f58e6df00d5aa1d1aaad068126afe95f974) |
+| **Bounty #1 (Happy Path — Settled)** | 50 XLM escrow [`ab0457bb…f804`](https://stellar.expert/explorer/testnet/tx/ab0457bbbca996f2f7903692c3a3fe44ae0820964b2492541c8424db5d45f804) → TRAIN [`95b10929…b20f`](https://stellar.expert/explorer/testnet/tx/95b1092914c5172ee61e5368bb9d22910e8f29e4c488a5ee345c5f8eb86eb20f) → VERIFY #1 [`070d7d2a…b357`](https://stellar.expert/explorer/testnet/tx/070d7d2a90a23d2f8519dbb09b69cccab2679a874ec1ca109933da1ccfaab357) → VERIFY #2 + Settlement (45 XLM worker + 2.5 XLM × 2 verifiers) [`8538ae86…5576`](https://stellar.expert/explorer/testnet/tx/8538ae86dd6e5bca9f1a8b8a14bca51cdc42f1488f80dfb46b1d92aea1945576) |
+| **Bounty #2 (Adversarial Reject → Reopen)** | 10 XLM escrow [`ea0a3843…5ab2`](https://stellar.expert/explorer/testnet/tx/ea0a3843b156ea70d8e89ca9ad969c445521db31e9a26f280cd2be4d9ffe5ab2) → Bad TRAIN [`626d52dc…0cf7`](https://stellar.expert/explorer/testnet/tx/626d52dcfb553f8ff8f8337572ec6f534dd66c63f8bbbba3cb9f6827c6890cf7) → Verifier1 Reject & Reopen [`74d3b589…a292`](https://stellar.expert/explorer/testnet/tx/74d3b5894e693215d0cd750938c5476d67d5bbf8a8071ec57bb4910857bba292) |
+| **Bounty #3 (Cancel → Refund Receipt)** | 15 XLM escrow [`267a24a6…f4a2`](https://stellar.expert/explorer/testnet/tx/267a24a6f220dc526e838be5997dce3a36ca9a66d793196d910bff0594b0f4a2) → `cancel_bounty` (15 XLM returned + Refund Receipt #7) [`e8efd8c0…aa36`](https://stellar.expert/explorer/testnet/tx/e8efd8c01be721b7ee468abbdfea1b72f276d5db9aa4fc49b6819df6ccc1aa36) |
 
-Full details: [DEPLOYMENT.md](./DEPLOYMENT.md).
+Full details and verifiable preimages: [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ![Dashboard](./docs/screenshots/01-dashboard.png)
 ![Receipt chain inspector](./docs/screenshots/02-explorer-receipts.png)
+![Reputation leaderboard](./docs/screenshots/03-reputation.png)
+![Actions (Freighter + CLI)](./docs/screenshots/04-actions.png)
 
-## Architecture
-
-```mermaid
-flowchart LR
-  R[Requester] -- create_bounty: lock SAC tokens --> E[(OrbitReceipt Escrow)]
-  W[Compute Worker] -- submit_result: TRAIN commitment --> E
-  V1[Independent Verifier 1] -- verify: VERIFY attestation --> E
-  V2[Independent Verifier 2] -- verify: VERIFY attestation --> E
-  E -- quorum reached --> P1[Worker payout]
-  E -- verifier fee split --> P2[Approving verifiers]
-  E -- immutable receipts --> RC[(TRAIN / VERIFY / Settlement receipts)]
-  J[Anyone / Judge] -- verify_receipt_integrity --> RC
-  E -- refund_expired after deadline --> R
-```
-
-### Escrow state machine
+## Architecture & State Machine
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Open: create_bounty
-  Open --> Submitted: submit_result (TRAIN)
-  Submitted --> Submitted: verify (votes below quorum)
-  Submitted --> Settled: approvals >= quorum (atomic payout + Settlement receipt)
-  Submitted --> Open: rejections > verifiers - quorum (submission Rejected, bounty reopens)
-  Open --> Refunded: refund_expired after verify_deadline
-  Submitted --> Refunded: refund_expired after verify_deadline
+  [*] --> Open: create_bounty (escrow locked)
+  Open --> Cancelled: cancel_bounty (0 submissions -> 100% refund + Refund receipt)
+  Open --> Submitted: submit_result (TRAIN receipt + WorkerProfile)
+  Submitted --> Submitted: verify (below quorum, VERIFY receipt + VerifierProfile)
+  Submitted --> Settled: approvals >= quorum (atomic payout + Settlement receipt + profiles)
+  Submitted --> Open: approvals + remaining < quorum (Rejected -> bounty reopens)
+  Open --> Refunded: refund_expired after verify_deadline (100% refund + Refund receipt)
+  Submitted --> Refunded: refund_expired after verify_deadline (100% refund + linked Refund receipt)
   Settled --> [*]
   Refunded --> [*]
+  Cancelled --> [*]
 ```
 
-### Receipt chain
-
-```mermaid
-flowchart LR
-  T["Receipt #1 TRAIN<br/>issuer: worker<br/>proof = output hash"] --> A["Receipt #2 VERIFY<br/>issuer: verifier 1<br/>approved"]
-  T --> B["Receipt #3 VERIFY<br/>issuer: verifier 2<br/>approved"]
-  A --> S["Receipt #4 Settlement<br/>issuer: contract<br/>proof = SHA-256(TRAIN + VERIFY digests)"]
-  B --> S
-```
-
-## Repository layout
+## Repository Layout
 
 | Path | Purpose |
 |---|---|
-| `contracts/orbit-receipt/src/lib.rs` | Soroban contract (soroban-sdk 30) |
-| `contracts/orbit-receipt/src/test.rs` | Contract tests |
-| `web/` | Vite + React + TypeScript demo UI (read-only live Testnet views + Freighter writes) |
-| `web/scripts/smoke.mjs` | Live Soroban RPC smoke test of the frontend client module |
-| `scripts/demo_testnet.sh` | CLI demo: read-only inspection or a fresh Testnet lifecycle |
-| `DEPLOYMENT.md` | Testnet deployment and transaction proof |
-| `DORAHACKS_SUBMISSION.md` | Submission draft (not submitted) |
-| `HACKATHON_RULES.md` | Official rules summary |
-
-## How to run
-
-Prerequisites: Rust ≥ 1.84 with `wasm32v1-none` (`rustup target add wasm32v1-none`), Stellar CLI ≥ 23, Node ≥ 20.
-
-### a) Contract tests (5/5)
-```bash
-cargo test
-```
-
-### b) Build the WASM
-```bash
-stellar contract build
-# -> target/wasm32v1-none/release/orbit_receipt.wasm
-```
-
-### c) Web demo (no wallet needed to inspect live state)
-```bash
-cd web
-npm install
-npm run dev        # open http://localhost:5173
-# optional: npm run build && npm run preview
-npm run smoke      # live Testnet RPC check of get_stats, get_bounty(1), receipts #1-#4, integrity
-```
-The Dashboard and Bounty Explorer read live Testnet state through `https://soroban-testnet.stellar.org`. The Actions tab needs the Freighter browser extension set to Testnet (fund with Friendbot).
-
-### d) Inspect the live Testnet contract from the CLI
-```bash
-./scripts/demo_testnet.sh inspect        # read-only: stats, bounties, receipts, integrity checks
-./scripts/demo_testnet.sh lifecycle      # optional: runs a fresh bounty lifecycle (submits Testnet transactions)
-
-stellar contract invoke --id CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET \
-  --network testnet --send=no --source <any-testnet-identity> -- get_stats
-stellar contract invoke --id CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET \
-  --network testnet --send=no --source <any-testnet-identity> -- verify_receipt_integrity --receipt_id 4
-```
-
-## Security invariants & auditability
-
-- **Separation of duties**: a designated verifier cannot submit a TRAIN result for the same bounty (`VerifierIsWorker`); only listed verifiers can vote (`UnauthorizedVerifier`).
-- **Replay / double-vote protection**: one vote per verifier per submission (`AlreadyVoted`); settled or refunded bounties reject further votes and refunds (`AlreadyFinalized`).
-- **Deterministic settlement**: quorum triggers payout in the same transaction; verifier fee (≤ 50%) is split equally among approving verifiers, rounding dust goes to the worker.
-- **Rejection and liveness**: if approvals become impossible the submission is rejected and the bounty reopens for another worker; after the verification deadline the requester can reclaim the full escrow.
-- **Composite Settlement receipt**: `proof_hash` commits to the SHA-256 over the submission's TRAIN and VERIFY receipt digests; `verify_receipt_integrity` recomputes and checks it, plus TRAIN linkage and bounty membership.
-- **No admin backdoor**: the contract has no admin, upgrade, pause or fee-skim entry point; funds move only through the state machine above, authorized by `require_auth` of the requester, worker or verifier.
-- **Authorization**: every state-changing call requires the corresponding address's authorization.
-
-## Status (honest scope)
-
-- Done: contract, 5/5 tests, Testnet deployment, real end-to-end Testnet settlement, web demo UI with live read-only views and Freighter forms, CLI demo script.
-- Not done / notes: the Freighter write flow is implemented but was not exercised end-to-end with a browser extension in this environment (the same lifecycle was executed with the Stellar CLI). No public web hosting yet. Verification attests independent reproduction by designated verifiers; it is not a cryptographic proof of computation (ZK verifiers could be added later).
+| `contracts/orbit-receipt/src/lib.rs` | Soroban v2 smart contract (`soroban-sdk = "30"`, 18 exported functions, 33,116-byte optimized WASM) |
+| `contracts/orbit-receipt/src/test.rs` | 16 comprehensive unit tests covering happy paths, adversarial cases, boundaries & reputation |
+| `web/` | Vite + React + TypeScript demo UI (live Testnet RPC, State Machine, Reputation, Freighter + CLI parity) |
+| `web/scripts/smoke.mjs` | Live Soroban Testnet RPC smoke test |
+| `scripts/demo_testnet.sh` | Reproducible CLI demo for `inspect`, `lifecycle` (happy-path), `adversarial` (reject + cancel), and `all` |
+| `.github/workflows/` | CI (Rust tests + web build + live RPC smoke) and GitHub Pages deployment |
 
 ## License
-MIT — see [LICENSE](./LICENSE).
+
+MIT

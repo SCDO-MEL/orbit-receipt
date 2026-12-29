@@ -1,88 +1,78 @@
 #!/usr/bin/env bash
-# OrbitReceipt - reproducible Stellar Testnet demo.
+# OrbitReceipt v2 — Stellar Testnet CLI demo & verification script.
+#
+# Modes:
+#   inspect      Read-only: inspect live stats, bounties, receipts & integrity (no keys needed)
+#   fund         Generate & fund 4 local testnet identities via Friendbot
+#   lifecycle    Scenario A: Happy-path 50 XLM, 2-of-2 Approve -> 45 XLM worker + 2.5 XLM x 2 verifiers + Settlement receipt
+#   adversarial  Scenario B: Safety paths — (1) Verifier Reject -> Reopen, (2) Pre-submit cancel_bounty -> 100% XLM returned + Refund receipt
+#   all          Run both Scenario A (lifecycle) and Scenario B (adversarial)
 #
 # Usage:
-#   scripts/demo_testnet.sh inspect          # read-only: inspect live Bounty #1 and its TRAIN/VERIFY/Settlement receipts
-#   scripts/demo_testnet.sh lifecycle [PFX]  # run a fresh bounty lifecycle on Testnet (submits real Testnet transactions)
-#   scripts/demo_testnet.sh fund [PFX]       # create/fund the Testnet identities used by lifecycle
-#
-# No secret keys are stored in this repository. Identities live in the local Stellar CLI
-# keystore (~/.config/stellar/identity) and are funded by Testnet Friendbot.
+#   ./scripts/demo_testnet.sh inspect
+#   ./scripts/demo_testnet.sh fund [identity-prefix]
+#   ./scripts/demo_testnet.sh lifecycle [identity-prefix]
+#   ./scripts/demo_testnet.sh adversarial [identity-prefix]
+#   ./scripts/demo_testnet.sh all [identity-prefix]
+
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$PATH"
 
-NETWORK="testnet"
-CONTRACT_ID="${ORBIT_CONTRACT_ID:-CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET}"
+CONTRACT_ID="${CONTRACT_ID:-CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP}"
+NETWORK="${NETWORK:-testnet}"
 MODE="${1:-inspect}"
-PFX="${2:-orbit}"
-READ_SOURCE="${PFX}-deployer"
-
-need() { command -v "$1" >/dev/null 2>&1 || { echo "missing required tool: $1" >&2; exit 1; }; }
-need stellar
-need sha256sum
-
-ro() { # read-only invoke
-  stellar contract invoke --id "$CONTRACT_ID" --source "$READ_SOURCE" --network "$NETWORK" --send=no -- "$@" 2>/dev/null
-}
-
-tx_link() { echo "   https://stellar.expert/explorer/testnet/tx/$1"; }
-
-inspect() {
-  echo "== OrbitReceipt on Stellar Testnet =="
-  echo "Contract: $CONTRACT_ID"
-  echo "Explorer: https://stellar.expert/explorer/testnet/contract/$CONTRACT_ID"
-  echo
-  echo "-- get_stats --";              ro get_stats
-  local n
-  n=$(ro get_stats | sed -E 's/.*"bounties":([0-9]+).*/\1/')
-  for ((i = 1; i <= n; i++)); do
-    echo
-    echo "-- get_bounty($i) --";       ro get_bounty --bounty_id "$i"
-    echo "-- list_bounty_submissions($i) --"; ro list_bounty_submissions --bounty_id "$i"
-    echo "-- list_bounty_receipts($i) --";    ro list_bounty_receipts --bounty_id "$i"
-  done
-  echo
-  echo "-- receipt digests + verify_receipt_integrity --"
-  local total
-  total=$(ro get_stats | sed -E 's/.*"receipts":([0-9]+).*/\1/')
-  for ((r = 1; r <= total; r++)); do
-    local d ok okd
-    d=$(ro get_receipt_digest --receipt_id "$r")
-    ok=$(ro verify_receipt_integrity --receipt_id "$r")
-    okd=$(ro verify_receipt_integrity --receipt_id "$r" --expected_digest "$d")
-    echo "receipt #$r  integrity=$ok  integrity(expected_digest)=$okd  digest=$d"
-  done
-}
-
-ensure_identity() {
-  local name="$1"
-  if ! stellar keys address "$name" >/dev/null 2>&1; then
-    stellar keys generate "$name" --network "$NETWORK" --fund >/dev/null 2>&1
-  else
-    stellar keys fund "$name" --network "$NETWORK" >/dev/null 2>&1 || true
-  fi
-  echo "$name = $(stellar keys address "$name")"
-}
-
-fund() {
-  echo "== Ensuring Testnet identities (Friendbot-funded, keys stay in local CLI keystore) =="
-  for role in deployer requester worker verifier1 verifier2; do ensure_identity "$PFX-$role"; done
-}
+PFX="${2:-orbit-demo}"
 
 h() { printf '%s' "$1" | sha256sum | awk '{print $1}'; }
 
-run_tx() { # run_tx <label> <source> -- <args...>
+ro() {
+  local src="${READ_SOURCE:-GB3RZ2LMPP6MUCIANXY6NDKXTVD3FAEK7NQHIHBPSSB7RR2S5GAOJF27}"
+  stellar contract invoke --id "$CONTRACT_ID" --source-account "$src" --network "$NETWORK" --send=no -- "$@" 2>/dev/null
+}
+
+run_tx() {
   local label="$1" src="$2"; shift 2
-  local log; log=$(mktemp)
-  stellar contract invoke --id "$CONTRACT_ID" --source "$src" --network "$NETWORK" "$@" >"$log.out" 2>"$log.err" || { cat "$log.err" >&2; exit 1; }
-  local hash; hash=$(grep -oE 'explorer/testnet/tx/[0-9a-f]{64}' "$log.err" | head -1 | sed 's#.*/##')
-  echo "$label -> result: $(tail -1 "$log.out")"
-  [ -n "$hash" ] && tx_link "$hash"
-  rm -f "$log" "$log.out" "$log.err"
+  echo "-> $label (source: $src)"
+  stellar contract invoke --id "$CONTRACT_ID" --source "$src" --network "$NETWORK" "$@"
+}
+
+inspect() {
+  echo "== OrbitReceipt Testnet Inspection =="
+  echo "Contract: $CONTRACT_ID"
+  echo "Explorer: https://stellar.expert/explorer/testnet/contract/$CONTRACT_ID"
+  echo
+  echo "-- get_stats --"
+  ro get_stats; echo
+  echo "-- get_bounty(1) --"
+  ro get_bounty --bounty_id 1; echo
+  echo "-- list_bounty_receipts(1) --"
+  ro list_bounty_receipts --bounty_id 1; echo
+  echo "-- verify_receipt_integrity (receipts 1..4) --"
+  for rid in 1 2 3 4; do
+    d=$(ro get_receipt_digest --receipt_id "$rid" | tr -d '"')
+    ok=$(ro verify_receipt_integrity --receipt_id "$rid" --expected_digest "$d")
+    bad=$(ro verify_receipt_integrity --receipt_id "$rid" --expected_digest "$(printf 'ff%.0s' {1..32})")
+    echo "  receipt #$rid digest=$d valid=$ok tampered=$bad"
+  done
+  echo "-- verify_bounty_receipt_chain(1) (v2) --"
+  ro verify_bounty_receipt_chain --bounty_id 1 || echo "  (not present on v1 deployment; available on v2)"
+}
+
+fund() {
+  for role in requester worker verifier1 verifier2; do
+    local name="$PFX-$role"
+    if ! stellar keys address "$name" >/dev/null 2>&1; then
+      stellar keys generate "$name" --network "$NETWORK" --fund
+    else
+      echo "Identity $name already exists: $(stellar keys address "$name")"
+    fi
+  done
+  echo "Funded identities:"
+  for role in requester worker verifier1 verifier2; do
+    echo "  $PFX-$role: $(stellar keys address "$PFX-$role")"
+  done
 }
 
 lifecycle() {
-  fund
   local xlm req wrk v1 v2 now bid
   xlm=$(stellar contract id asset --asset native --network "$NETWORK")
   req=$(stellar keys address "$PFX-requester")
@@ -90,33 +80,82 @@ lifecycle() {
   v1=$(stellar keys address "$PFX-verifier1")
   v2=$(stellar keys address "$PFX-verifier2")
   now=$(date +%s)
+
+  echo "== Scenario A: Happy-Path 50 XLM, 2-of-2 Approve -> Deterministic Settlement =="
   echo "Native XLM SAC: $xlm"
 
-  echo; echo "== 1. create_bounty: requester escrows 10 XLM, verifiers [v1, v2], quorum 2, fee 10% =="
+  echo; echo "== A1. create_bounty: requester escrows 50 XLM, verifiers [v1, v2], quorum 2, fee 10% =="
   run_tx "create_bounty" "$PFX-requester" -- create_bounty \
-    --requester "$req" --token "$xlm" --amount 100000000 \
-    --task_spec_hash "$(h "demo-task-spec-$(date +%s)")" \
-    --verifiers "[\"$v1\",\"$v2\"]" --quorum 2 --verifier_fee_bps 1000 \
+    --requester "$req" --token "$xlm" --amount 500000000 \
+    --task_spec_hash "$(h "orbit-v2-happy-spec-$now")" \
+    --verifiers "$(printf '["%s","%s"]' "$v1" "$v2")" --quorum 2 --verifier_fee_bps 1000 \
     --submit_deadline "$((now + 3600))" --verify_deadline "$((now + 7200))"
   bid=$(ro get_stats | sed -E 's/.*"bounties":([0-9]+).*/\1/')
   echo "   bounty id: $bid"
 
-  echo; echo "== 2. submit_result: worker TRAIN commitment =="
+  echo; echo "== A2. submit_result: worker TRAIN commitment =="
   run_tx "submit_result" "$PFX-worker" -- submit_result --worker "$wrk" --bounty_id "$bid" \
-    --output_hash "$(h "demo-output-$bid")" --artifact_uri_hash "$(h "ipfs://demo-artifact-$bid")" \
-    --metrics_hash "$(h "{\"val_loss\":1.41}")"
+    --output_hash "$(h "orbit-v2-output-$bid")" \
+    --artifact_uri_hash "$(h "ipfs://orbit-v2-artifact-$bid")" \
+    --metrics_hash "$(h '{"val_loss":1.18,"accuracy":0.942}')"
 
-  echo; echo "== 3. verify #1: verifier1 approves =="
-  run_tx "verify(v1)" "$PFX-verifier1" -- verify --verifier "$v1" --bounty_id "$bid" --approved true \
-    --proof_hash "$(h "demo-v1-proof-$bid")" --notes_hash "$(h "demo-v1-notes-$bid")"
+  echo; echo "== A3. verify #1: verifier1 approves =="
+  run_tx "verify(v1=approve)" "$PFX-verifier1" -- verify --verifier "$v1" --bounty_id "$bid" --approved true \
+    --proof_hash "$(h "orbit-v2-v1-proof-$bid")" --notes_hash "$(h "reproduced-exact-seed-42")"
 
-  echo; echo "== 4. verify #2: verifier2 approves -> quorum -> deterministic settlement =="
-  run_tx "verify(v2)" "$PFX-verifier2" -- verify --verifier "$v2" --bounty_id "$bid" --approved true \
-    --proof_hash "$(h "demo-v2-proof-$bid")" --notes_hash "$(h "demo-v2-notes-$bid")"
+  echo; echo "== A4. verify #2: verifier2 approves -> 2-of-2 quorum -> 45 XLM worker + 2.5 XLM x 2 verifiers + Settlement receipt =="
+  run_tx "verify(v2=approve)" "$PFX-verifier2" -- verify --verifier "$v2" --bounty_id "$bid" --approved true \
+    --proof_hash "$(h "orbit-v2-v2-proof-$bid")" --notes_hash "$(h "reproduced-exact-seed-42")"
 
-  echo; echo "== 5. Final state =="
+  echo; echo "== A5. Verify whole receipt chain & reputation profiles =="
   ro get_bounty --bounty_id "$bid"; echo
-  ro list_bounty_receipts --bounty_id "$bid"; echo
+  ro verify_bounty_receipt_chain --bounty_id "$bid" || true; echo
+  ro get_worker_profile --worker "$wrk" || true; echo
+  ro get_verifier_profile --verifier "$v1" || true; echo
+}
+
+adversarial() {
+  local xlm req wrk v1 v2 now bid_rej bid_can
+  xlm=$(stellar contract id asset --asset native --network "$NETWORK")
+  req=$(stellar keys address "$PFX-requester")
+  wrk=$(stellar keys address "$PFX-worker")
+  v1=$(stellar keys address "$PFX-verifier1")
+  v2=$(stellar keys address "$PFX-verifier2")
+  now=$(date +%s)
+
+  echo "== Scenario B: Adversarial / Safety Paths (Reject + Cancel Refund Receipt) =="
+
+  echo; echo "== B1. Create 10 XLM bounty (2-of-2) -> Worker submits -> Verifier1 Rejects -> Bounty Reopens =="
+  run_tx "create_bounty(reject-test)" "$PFX-requester" -- create_bounty \
+    --requester "$req" --token "$xlm" --amount 100000000 \
+    --task_spec_hash "$(h "orbit-v2-reject-spec-$now")" \
+    --verifiers "$(printf '["%s","%s"]' "$v1" "$v2")" --quorum 2 --verifier_fee_bps 1000 \
+    --submit_deadline "$((now + 3600))" --verify_deadline "$((now + 7200))"
+  bid_rej=$(ro get_stats | sed -E 's/.*"bounties":([0-9]+).*/\1/')
+
+  run_tx "submit_result(bad-output)" "$PFX-worker" -- submit_result --worker "$wrk" --bounty_id "$bid_rej" \
+    --output_hash "$(h "corrupted-weights-$bid_rej")" \
+    --artifact_uri_hash "$(h "ipfs://bad-artifact-$bid_rej")" \
+    --metrics_hash "$(h '{"val_loss":9.99}')"
+
+  run_tx "verify(v1=reject)" "$PFX-verifier1" -- verify --verifier "$v1" --bounty_id "$bid_rej" --approved false \
+    --proof_hash "$(h "mismatch-eval-log-$bid_rej")" --notes_hash "$(h "failed-repro-check")"
+
+  echo "   Bounty #$bid_rej status after reject (should reopen as Open):"
+  ro get_bounty --bounty_id "$bid_rej"; echo
+
+  echo; echo "== B2. Create 15 XLM bounty -> cancel_bounty before submission -> 100% XLM returned + Refund receipt (v2) =="
+  run_tx "create_bounty(cancel-test)" "$PFX-requester" -- create_bounty \
+    --requester "$req" --token "$xlm" --amount 150000000 \
+    --task_spec_hash "$(h "orbit-v2-cancel-spec-$now")" \
+    --verifiers "$(printf '["%s","%s"]' "$v1" "$v2")" --quorum 2 --verifier_fee_bps 1000 \
+    --submit_deadline "$((now + 3600))" --verify_deadline "$((now + 7200))"
+  bid_can=$(ro get_stats | sed -E 's/.*"bounties":([0-9]+).*/\1/')
+
+  run_tx "cancel_bounty" "$PFX-requester" -- cancel_bounty --requester "$req" --bounty_id "$bid_can"
+  echo "   Bounty #$bid_can final state & chain integrity:"
+  ro get_bounty --bounty_id "$bid_can"; echo
+  ro verify_bounty_receipt_chain --bounty_id "$bid_can" || true; echo
   ro get_stats; echo
 }
 
@@ -124,5 +163,7 @@ case "$MODE" in
   inspect) inspect ;;
   fund) fund ;;
   lifecycle) lifecycle ;;
-  *) echo "usage: $0 {inspect|fund|lifecycle} [identity-prefix]" >&2; exit 1 ;;
+  adversarial) adversarial ;;
+  all) lifecycle; echo; adversarial ;;
+  *) echo "usage: $0 {inspect|fund|lifecycle|adversarial|all} [identity-prefix]" >&2; exit 1 ;;
 esac

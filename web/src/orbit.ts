@@ -15,7 +15,7 @@ import {
 
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
-export const CONTRACT_ID = "CAW6ZGPACV5EVONF2ZONHWBMWPHJS2NBWS2BFXTBNHDEUMSBATDVV4ET";
+export const CONTRACT_ID = "CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP";
 export const XLM_SAC_ID = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 // Public, well-known Testnet demo address used only as the *source* of read-only simulations.
@@ -27,13 +27,13 @@ export const explorerContract = (id: string) => "https://stellar.expert/explorer
 export const explorerAccount = (id: string) => "https://stellar.expert/explorer/testnet/account/" + id;
 export const labContract = (id: string) => "https://lab.stellar.org/r/testnet/contract/" + id;
 
-// ---- Types (mirror contracts/orbit-receipt/src/lib.rs) ----
+// ---- Types (mirror contracts/orbit-receipt/src/lib.rs v2, backward-compatible with v1) ----
 
-export const BountyStatus = { Open : 0, Submitted : 1, Settled : 2, Refunded : 3 } as const;
+export const BountyStatus = { Open: 0, Submitted: 1, Settled: 2, Refunded: 3, Cancelled: 4 } as const;
 export type BountyStatus = (typeof BountyStatus)[keyof typeof BountyStatus];
-export const SubmissionStatus = { Pending : 0, Approved : 1, Rejected : 2 } as const;
+export const SubmissionStatus = { Pending: 0, Approved: 1, Rejected: 2 } as const;
 export type SubmissionStatus = (typeof SubmissionStatus)[keyof typeof SubmissionStatus];
-export const ReceiptKind = { Train : 0, Verify : 1, Settlement : 2 } as const;
+export const ReceiptKind = { Train: 0, Verify: 1, Settlement: 2, Refund: 3 } as const;
 export type ReceiptKind = (typeof ReceiptKind)[keyof typeof ReceiptKind];
 
 export interface Bounty {
@@ -53,6 +53,7 @@ export interface Bounty {
   created_ledger: number;
   created_at: bigint;
   settlement_receipt: bigint;
+  refund_receipt?: bigint;
   paid_to_worker: bigint;
   paid_to_verifiers: bigint;
 }
@@ -89,15 +90,36 @@ export interface VerificationReceipt {
   timestamp: bigint;
 }
 
+export interface VerifierProfile {
+  total_votes: bigint;
+  approvals: bigint;
+  rejections: bigint;
+  settled_agreements: bigint;
+  total_earned: bigint;
+}
+
+export interface WorkerProfile {
+  submissions: bigint;
+  settled_bounties: bigint;
+  rejected_submissions: bigint;
+  total_earned: bigint;
+}
+
 export interface Stats {
   bounties: bigint;
   submissions: bigint;
   receipts: bigint;
   settled: bigint;
   refunded: bigint;
+  cancelled?: bigint;
   total_escrowed: bigint;
   total_paid_out: bigint;
   total_refunded: bigint;
+}
+
+export interface NetworkHealth {
+  latestLedger: number;
+  latencyMs: number;
 }
 
 export type ScArg =
@@ -151,11 +173,9 @@ export async function sha256Hex(text: string): Promise<string> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-// Convert native decoded ScVal structures: bytes -> hex, unit enum variants -> number.
 function normalize(v: unknown): unknown {
   if (v instanceof Uint8Array) return bytesToHex(v);
   if (Array.isArray(v)) {
-    // Soroban unit enum variants decode as [ "VariantName" ]
     if (v.length === 1 && typeof v[0] === "string") return v[0];
     return v.map(normalize);
   }
@@ -168,9 +188,15 @@ function normalize(v: unknown): unknown {
   return v;
 }
 
-const STATUS_BY_NAME: Record<string, number> = { Open: 0, Submitted: 1, Settled: 2, Refunded: 3 };
+const STATUS_BY_NAME: Record<string, number> = {
+  Open: 0,
+  Submitted: 1,
+  Settled: 2,
+  Refunded: 3,
+  Cancelled: 4,
+};
 const SUB_BY_NAME: Record<string, number> = { Pending: 0, Approved: 1, Rejected: 2 };
-const KIND_BY_NAME: Record<string, number> = { Train: 0, Verify: 1, Settlement: 2 };
+const KIND_BY_NAME: Record<string, number> = { Train: 0, Verify: 1, Settlement: 2, Refund: 3 };
 
 function enumNum(v: unknown, map: Record<string, number>): number {
   if (typeof v === "number") return v;
@@ -206,6 +232,12 @@ export class OrbitClient {
       .build();
   }
 
+  async getNetworkHealth(): Promise<NetworkHealth> {
+    const t0 = performance.now();
+    const l = await this.server.getLatestLedger();
+    return { latestLedger: l.sequence, latencyMs: Math.max(1, Math.round(performance.now() - t0)) };
+  }
+
   /** Read-only call via simulateTransaction. Never signed, never submitted. */
   async read<T = unknown>(method: string, args: ScArg[] = [], source: string = READ_SOURCE): Promise<T> {
     let seq = "0";
@@ -213,7 +245,7 @@ export class OrbitClient {
       const acct = await this.server.getAccount(source);
       seq = acct.sequenceNumber();
     } catch {
-      // Fall back to sequence 0: simulation does not require a live sequence number.
+      // Simulation does not require a live sequence number.
     }
     const tx = this.buildTx(new Account(source, seq), method, args);
     const sim = await this.server.simulateTransaction(tx);
@@ -230,6 +262,24 @@ export class OrbitClient {
 
   async getBounty(id: bigint | number): Promise<Bounty> {
     return fixBounty(await this.read<Bounty>("get_bounty", [{ type: "u64", value: id }]));
+  }
+
+  /** Uses v2 list_bounties if available on-chain; gracefully falls back to per-bounty reads on v1. */
+  async listBounties(startId: number = 1, limit: number = 20): Promise<Bounty[]> {
+    try {
+      const bs = await this.read<Bounty[]>("list_bounties", [
+        { type: "u64", value: startId },
+        { type: "u32", value: limit },
+      ]);
+      return bs.map(fixBounty);
+    } catch {
+      const st = await this.getStats();
+      const total = Number(st.bounties);
+      const end = Math.min(total, startId + limit - 1);
+      const ids: number[] = [];
+      for (let i = Math.max(1, startId); i <= end; i++) ids.push(i);
+      return Promise.all(ids.map((i) => this.getBounty(i)));
+    }
   }
 
   async getSubmission(id: bigint | number): Promise<Submission> {
@@ -260,6 +310,40 @@ export class OrbitClient {
     ]);
   }
 
+  /** Uses v2 verify_bounty_receipt_chain if deployed; falls back to per-receipt checks on v1. */
+  async verifyBountyReceiptChain(bountyId: bigint | number): Promise<{ ok: boolean; count: number; mode: "v2" | "v1-fallback" }> {
+    try {
+      const ok = await this.read<boolean>("verify_bounty_receipt_chain", [{ type: "u64", value: bountyId }]);
+      const rs = await this.listBountyReceipts(bountyId);
+      return { ok, count: rs.length, mode: "v2" };
+    } catch {
+      const rs = await this.listBountyReceipts(bountyId);
+      const checks = await Promise.all(
+        rs.map(async (r) => {
+          const d = await this.getReceiptDigest(r.receipt_id);
+          return this.verifyReceiptIntegrity(r.receipt_id, d);
+        })
+      );
+      return { ok: checks.every(Boolean), count: rs.length, mode: "v1-fallback" };
+    }
+  }
+
+  async getVerifierProfile(addr: string): Promise<VerifierProfile | null> {
+    try {
+      return await this.read<VerifierProfile>("get_verifier_profile", [{ type: "address", value: addr }]);
+    } catch {
+      return null;
+    }
+  }
+
+  async getWorkerProfile(addr: string): Promise<WorkerProfile | null> {
+    try {
+      return await this.read<WorkerProfile>("get_worker_profile", [{ type: "address", value: addr }]);
+    } catch {
+      return null;
+    }
+  }
+
   /** Prepare (simulate + assemble) a write transaction for wallet signing. */
   async prepareWrite(source: string, method: string, args: ScArg[]) {
     const acct = await this.server.getAccount(source);
@@ -271,7 +355,9 @@ export class OrbitClient {
     const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
     const sent = await this.server.sendTransaction(tx);
     if (sent.status !== "PENDING") {
-      throw new Error("Transaction rejected by RPC: " + sent.status + " " + (sent.errorResult ? sent.errorResult.toXDR("base64") : ""));
+      throw new Error(
+        "Transaction rejected by RPC: " + sent.status + " " + (sent.errorResult ? sent.errorResult.toXDR("base64") : "")
+      );
     }
     const res = await this.server.pollTransaction(sent.hash, { attempts: 30 });
     if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
