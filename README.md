@@ -8,7 +8,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, extended deadline **2027-01-
 
 - **Source code**: https://github.com/SCDO-MEL/orbit-receipt
 - **Live web demo (GitHub Pages)**: https://scdo-mel.github.io/orbit-receipt/
-- **Demo video (100% real live recording)**: [docs/demo.mp4](https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4)
+- **Demo video (YouTube, Public, 100% real live recording)**: https://youtu.be/d490cYNYmLs (also mirrored at [docs/demo.mp4](https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4))
 - **Live v2 Testnet Contract**: [`CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP`](https://stellar.expert/explorer/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP) · [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP)
 
 ## v2 Features (Live on Stellar Testnet)

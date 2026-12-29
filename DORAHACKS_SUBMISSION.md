@@ -1,9 +1,6 @@
 # DoraHacks Submission — OrbitReceipt (v2 Live on Stellar Testnet)
 
-> Ready for DoraHacks BUIDL #55619 update (pending final video review & BUIDL edit step).
-> **BUIDL Edit Checklist**:
-> 1. Add `AI` tag alongside `Crypto / Web3`.
-> 2. Review/update Discord contact field (currently `@WillamAU (Telegram)`).
+> Submitted and live on DoraHacks BUIDL #55619 (https://dorahacks.io/build/55619).
 
 ## Project Name
 OrbitReceipt
@@ -17,7 +14,8 @@ Crypto · Web3 · AI · Stellar · Soroban · Smart Contracts · AI Agents · Ve
 ## Links
 - Source code: https://github.com/SCDO-MEL/orbit-receipt
 - Live demo: https://scdo-mel.github.io/orbit-receipt/
-- Demo video: https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4
+- Demo video (YouTube Public): https://youtu.be/d490cYNYmLs
+- Demo video mirror: https://github.com/SCDO-MEL/orbit-receipt/blob/main/docs/demo.mp4
 - Live v2 Testnet Contract: https://stellar.expert/explorer/testnet/contract/CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP
 
 ## Problem
