@@ -9,3 +9,5 @@ contracts/*/test_snapshots/
 web/node_modules/
 web/dist/
 node_modules/
+sdk/node_modules/
+sdk/dist/

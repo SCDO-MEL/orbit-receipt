@@ -1,58 +1,51 @@
-# Agent instructions
+# Agent Instructions — OrbitReceipt (Stellar Soroban)
 
-This is a Stellar smart-contract workspace (Soroban). Each contract is a workspace member under `contracts/<name>/`.
+This repository contains the **OrbitReceipt v2** verifiable compute bounty escrow protocol on Stellar Soroban, along with its TypeScript SDK, autonomous AI agent verification demo, and live web UI.
 
 ## Layout
 
-- `Cargo.toml` — workspace root; contract crates inherit `soroban-sdk` from here
-- `contracts/<name>/src/lib.rs` — contract implementation (`#![no_std]`)
-- `contracts/<name>/src/test.rs` — host-side unit tests
+- `Cargo.toml` — Rust workspace root (`soroban-sdk = "30"`)
+- `contracts/orbit-receipt/src/lib.rs` — Soroban smart contract (`#![no_std]`, 18 exported functions)
+- `contracts/orbit-receipt/src/test.rs` — 16 host-side unit tests
+- `sdk/` — `@orbit-receipt/sdk` isomorphic TypeScript SDK (read/audit API, canonical SHA-256 hashing, invocation & CLI builders)
+- `examples/ai-agent-verifier/` — Autonomous multi-agent verification demo (honest settlement, tampered metrics rejection, live Testnet cross-check)
+- `web/` — Vite + React + TypeScript demo UI + live RPC smoke test (`web/scripts/smoke.mjs`)
+- `scripts/verify_submission.sh` — One-command judge verification script (zero secrets required)
+- `scripts/demo_testnet.sh` — End-to-end Stellar Testnet CLI runner
 
-## Build
+## Live Testnet Deployment (v2)
 
-From the workspace root:
+- **Contract ID**: `CCDQPQVMJHE72QMNDTH2JNUWGMB3TCFIR4YS4PAYVYGRWDJVH73DT6DP`
+- **Network**: Stellar Testnet (`https://soroban-testnet.stellar.org`)
+- **Native XLM SAC**: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+
+## Build & Verify
+
+One-command full verification (SDK + AI Agent Demo + Web Smoke + Cargo tests):
 
 ```sh
+./scripts/verify_submission.sh
+```
+
+Individual components:
+
+```sh
+# Smart contract tests, lint, and WASM build
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 stellar contract build
+
+# TypeScript SDK & AI Agent demo
+cd sdk && npm install && npm test && cd ..
+node examples/ai-agent-verifier/run.mjs
+
+# Web build & live Testnet RPC smoke test
+cd web && npm ci && npm run build && npm run smoke
 ```
 
-That compiles every `cdylib` member to WASM. Artifacts land in `target/wasm32v1-none/release/*.wasm`. Build one crate with `stellar contract build --package <name>`.
+Do not substitute `stellar contract build` with `cargo build --target wasm32v1-none`; `stellar contract build` applies the flags and metadata Stellar expects.
 
-Do not substitute this with `cargo build --target wasm32v1-none`. `stellar contract build` applies the flags and metadata the network expects.
-
-The `wasm32v1-none` Rust target must be installed (`rustup target add wasm32v1-none`). Rust 1.84 or newer is required for that target. Rust 1.82 and 1.83 cannot build contracts.
-
-## Test
-
-Host tests run with the normal Cargo test harness (not on-chain):
-
-```sh
-cargo test
-```
-
-A single crate: `cargo test -p <name>`.
-
-## Deploy and invoke
-
-On testnet, after a successful build:
-
-```sh
-stellar contract deploy \
-  --wasm target/wasm32v1-none/release/<name>.wasm \
-  --source-account <identity> \
-  --network testnet \
-  --alias <alias>
-
-stellar contract invoke \
-  --id <alias> \
-  --network testnet \
-  --source-account <identity> \
-  -- hello --to world
-```
-
-The sample `hello_world` contract exposes `hello(to: String) -> Vec<String>`. Replace that with your own functions; `stellar contract invoke --id <id> -- -h` prints the generated CLI for the deployed contract.
-
-## Further reading
+## Further Reading
 
 - https://developers.stellar.org/docs/build/smart-contracts/overview
 - https://github.com/stellar/soroban-examples

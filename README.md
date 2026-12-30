@@ -19,27 +19,44 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, extended deadline **2027-01-
 | **Pre-Submission `cancel_bounty`** | Requesters can immediately reclaim escrowed XLM before any worker submits; strictly blocked (`CannotCancelAfterSubmission`) once work is submitted so workers cannot be rugged. |
 | **On-Chain Reputation Profiles** | `get_verifier_profile` (votes, approvals, rejections, settled agreements, XLM earned) & `get_worker_profile` (submissions, settled, rejected, XLM earned) for AI agents and marketplaces. |
 | **Whole-Chain Audit & Pagination** | Single-call `verify_bounty_receipt_chain(bounty_id)` and `list_bounties(start_id, limit)` + contract `instance().extend_ttl` + checked arithmetic everywhere. |
+| **Reusable TypeScript SDK (`@orbit-receipt/sdk`)** | Isomorphic Node/browser SDK with read-only audit API, canonical sorted-key SHA-256 hashing (`hashJsonCanonical`), and Soroban invocation / CLI builders for wallets and AI agents. |
+| **Autonomous AI Agent Verification Demo** | Runnable multi-agent demo (Requester + Worker + 2 Independent Verifiers) proving deterministic approval, tamper rejection, and live Testnet cross-checks (fits x402 / MPP agentic payment rails). |
 | **16/16 Contract Tests + 0 Clippy Warnings** | Full coverage of 2-of-3, 2-of-2, 1-of-1 zero-fee, rounding dust, rejection reopen, reject→timeout refund, cancel anti-rug, deadline boundaries, multi-bounty isolation & reputation accumulation. |
 | **Live Web App (No Wallet Required to Audit)** | Live Testnet RPC ledger/latency indicator, interactive **Protocol State Machine**, one-click **Verify Full Receipt Chain**, **In-Browser SHA-256 Cross-Checker**, **Reputation Leaderboard**, and **Copy-Ready `stellar` CLI** commands alongside Freighter wallet signing. |
 
-## How to Run (Judges)
+## One-Command Judge Verification (Zero Secrets Required)
 
-### 1. Run Contract Unit Tests & Clippy (16 tests, < 1s)
+Run a single command to verify the TypeScript SDK, the Autonomous AI Agent Verification Demo, the live Stellar Testnet v2 contract (`Bounty #1..#3`, 7 receipts, whole-chain integrity & reputation), and (if `cargo` is installed) all 16 Soroban unit tests:
+
+```bash
+./scripts/verify_submission.sh
+```
+
+## How to Run (Step-by-Step)
+
+### 1. TypeScript SDK & Autonomous AI Agent Demo
+```bash
+cd sdk && npm install && npm test && cd ..
+node examples/ai-agent-verifier/run.mjs
+```
+See [sdk/README.md](./sdk/README.md) and [examples/ai-agent-verifier/README.md](./examples/ai-agent-verifier/README.md) for API usage and agentic payment rail integration.
+
+### 2. Run Contract Unit Tests & Clippy (16 tests, < 1s)
 ```bash
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-### 2. Run the Web Demo Locally (Connects Live to v2 Testnet Contract)
+### 3. Run the Web Demo Locally (Connects Live to v2 Testnet Contract)
 ```bash
 cd web && npm ci && npm run dev
 ```
-Or run the live Stellar Testnet RPC smoke test directly (verifies all 3 live bounties, 7 receipts, chain integrity & reputation profiles):
+Or run the live Stellar Testnet RPC smoke test directly:
 ```bash
 cd web && npm run smoke
 ```
 
-### 3. Inspect or Run Fresh Transactions via CLI
+### 4. Inspect or Run Fresh Transactions via CLI
 ```bash
 ./scripts/demo_testnet.sh inspect
 # Or run fresh dual-scenario transactions:
@@ -88,10 +105,13 @@ stateDiagram-v2
 |---|---|
 | `contracts/orbit-receipt/src/lib.rs` | Soroban v2 smart contract (`soroban-sdk = "30"`, 18 exported functions, 33,116-byte optimized WASM) |
 | `contracts/orbit-receipt/src/test.rs` | 16 comprehensive unit tests covering happy paths, adversarial cases, boundaries & reputation |
+| `sdk/` | Reusable isomorphic TypeScript SDK (`@orbit-receipt/sdk`) with read/audit API, canonical SHA-256 hashing & invocation builders |
+| `examples/ai-agent-verifier/` | Autonomous multi-agent compute verification demo (Requester + Worker + 2 Verifiers + live Testnet audit) |
 | `web/` | Vite + React + TypeScript demo UI (live Testnet RPC, State Machine, Reputation, Freighter + CLI parity) |
 | `web/scripts/smoke.mjs` | Live Soroban Testnet RPC smoke test |
+| `scripts/verify_submission.sh` | One-command judge verification script (SDK + AI Agent Demo + Web smoke + Cargo tests, zero secrets) |
 | `scripts/demo_testnet.sh` | Reproducible CLI demo for `inspect`, `lifecycle` (happy-path), `adversarial` (reject + cancel), and `all` |
-| `.github/workflows/` | CI (Rust tests + web build + live RPC smoke) and GitHub Pages deployment |
+| `.github/workflows/` | CI (Rust tests + web build CI (Rust tests + SDK & AI Agent demo + web build & live RPC smoke) live RPC smoke) and GitHub Pages deployment |
 
 ## License
 
